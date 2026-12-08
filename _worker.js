@@ -42,7 +42,7 @@ let MamaJustKilledAMan = ['telegram', 'twitter', 'miaoko'];
 let proxyIPPool = [];
 let socks5Data;
 let alpn = '';
-let 网络备案 = `<a href='https://www.google.com/'>先ICP辈-19190810号</a>`;//写你自己的维护者广告
+let 网络备案 = `<a href='https://iplist.icloud.kdns.fr/'>查看订阅生成器当前调用的优选 IP 列表</a>`;//写你自己的维护者广告
 let 额外ID = '0';
 let 加密方式 = 'auto';
 let 网站图标, 网站头像, 网站背景, xhttp = '';
@@ -225,9 +225,7 @@ async function sendMessage(type, ip, add_data = "") {
 
 	try {
 		let msg = "";
-		// 仅允许合法 IP 字符并转义，避免把用户可控的请求头拼进 URL（防路径注入/SSRF）
-		const safeIp = /^[0-9a-fA-F:.]{2,64}$/.test(String(ip)) ? String(ip) : '';
-		const response = await fetch(`http://ip-api.com/json/${encodeURIComponent(safeIp)}?lang=zh-CN`);
+		const response = await fetch(`http://ip-api.com/json/${ip}?lang=zh-CN`);
 		if (response.ok) {
 			const ipInfo = await response.json();
 			msg = `${type}\nIP: ${ip}\n国家: ${ipInfo.country}\n<tg-spoiler>城市: ${ipInfo.city}\n组织: ${ipInfo.org}\nASN: ${ipInfo.as}\n${add_data}`;
@@ -885,9 +883,7 @@ async function subHtml(request) {
 								subLink = \`https://\${domain}/sub?host=\${host}&uuid=\${uuid}&path=\${encodeURIComponent(path)}&sni=\${sni}&type=\${type}&alpn=\${encodeURIComponent(alpn)}&alterid=\${alterId}&security=\${security}\`;
 							} else {
 								const uuid = link.split("//")[1].split("@")[0];
-								// 只按第一个 ? 切分，避免 path=/?ed=2560 中的第二个 ? 被截断；再用 URLSearchParams 规范化编码
-							const hashIndex = link.indexOf('#');
-							const search = new URLSearchParams(link.slice(link.indexOf('?') + 1, hashIndex >= 0 ? hashIndex : undefined)).toString();
+								const search = link.split("?")[1].split("#")[0];
 								const domain = window.location.hostname;
 								
 								subLink = \`https://\${domain}/sub?\${uuidType}=\${uuid}&\${search}\`;
@@ -956,13 +952,8 @@ export default {
 		let path = "";
 		let sni = "";
 		let type = "ws";
-		let maxEarlyData = "";
-		let earlyDataHeader = "";
-		let packetEncoding = "";
 		let scv = env.SCV || 'false';
 		alpn = env.ALPN || alpn;
-		// TLS 指纹：URL 参数 > 环境变量 FP > 默认 random（必须是请求内局部变量，避免 isolate 复用导致串用）
-		let fp = url.searchParams.get('fp') || env.FP || 'random';
 		let UD = Math.floor(((timestamp - Date.now()) / timestamp * 99 * 1099511627776) / 2);
 		if (env.UA) MamaJustKilledAMan = MamaJustKilledAMan.concat(await 整理(env.UA));
 
@@ -1080,10 +1071,6 @@ export default {
 			alpn = url.searchParams.get('alpn') || (xhttp ? "h3%2Ch2" : alpn);
 			隧道版本作者 = url.searchParams.get(atob('ZWRnZXR1bm5lbA==')) || url.searchParams.get(atob('ZXBlaXVz')) || 隧道版本作者;
 			获取代理IP = url.searchParams.get('proxyip') || 'false';
-			// 早期数据 / XUDP 等传输参数：兼容 sing-box 命名（max_early_data）与客户端命名（ed）
-			maxEarlyData = url.searchParams.get('max_early_data') || url.searchParams.get('ed') || '';
-			earlyDataHeader = url.searchParams.get('early_data_header_name') || url.searchParams.get('eh') || '';
-			packetEncoding = url.searchParams.get('packetEncoding') || url.searchParams.get('packet_encoding') || '';
 
 			if (url.searchParams.has('alterid')) {
 				协议类型 = 'VMess';
@@ -1151,10 +1138,6 @@ export default {
 			//"Subscription-Userinfo": `upload=${UD}; download=${UD}; total=${total}; expire=${expire}`,
 		};
 
-		// 早期数据同时合成到 path（Xray 内核的 ws 传输只认 path 里的 ?ed=，v2rayN/v2rayNG 等依赖这一点）
-		if (maxEarlyData && !/[?&]ed=/.test(path)) {
-			path += (path.includes('?') ? '&' : '?') + `ed=${maxEarlyData}`;
-		}
 		if (host.toLowerCase().includes('notls') || host.toLowerCase().includes('worker') || host.toLowerCase().includes('trycloudflare')) noTLS = 'true';
 		noTLS = env.NOTLS || noTLS;
 		let subConverterUrl = generateFakeInfo(url.href, uuid, host);
@@ -1297,28 +1280,15 @@ export default {
 					}
 
 					if (协议类型 == 'VMess') {
-						const vmessLink = `vmess://${utf8ToBase64(`{"v":"2","ps":"${addressid + EndPS}","add":"${address}","port":"${port}","id":"${uuid}","aid":"${额外ID}","scy":"${加密方式}","net":"ws","type":"${type}","host":"${host}","path":"${path}","tls":"","sni":"","alpn":"${encodeURIComponent(alpn)}","fp":"${fp === 'random' ? '' : fp}"}`)}`;
+						const vmessLink = `vmess://${utf8ToBase64(`{"v":"2","ps":"${addressid + EndPS}","add":"${address}","port":"${port}","id":"${uuid}","aid":"${额外ID}","scy":"${加密方式}","net":"ws","type":"${type}","host":"${host}","path":"${path}","tls":"","sni":"","alpn":"${encodeURIComponent(alpn)}","fp":""}`)}`;
 						return vmessLink;
 					} else {
-						const 为烈士Link = `${atob(atob('ZG14bGMzTTZMeTg9')) + uuid}@${address}:${port}?security=&fp=${encodeURIComponent(fp)}&type=${type}&host=${host}&path=${encodeURIComponent(path)}&encryption=none${附加查询}#${encodeURIComponent(addressid + EndPS)}`;
+						const 为烈士Link = `${atob(atob('ZG14bGMzTTZMeTg9')) + uuid}@${address}:${port}?security=&type=${type}&host=${host}&path=${encodeURIComponent(path)}&encryption=none#${encodeURIComponent(addressid + EndPS)}`;
 						return 为烈士Link;
 					}
 
 				}).join('\n');
 			}
-
-			// 组装附加参数：NekoBox/NekoRay 等识别 ed/eh，部分客户端识别 sing-box 命名；未知参数会被客户端忽略
-			const 附加参数 = [];
-			if (maxEarlyData) {
-				附加参数.push(`ed=${encodeURIComponent(maxEarlyData)}`);
-				附加参数.push(`max_early_data=${encodeURIComponent(maxEarlyData)}`);
-			}
-			if (earlyDataHeader) {
-				附加参数.push(`eh=${encodeURIComponent(earlyDataHeader)}`);
-				附加参数.push(`early_data_header_name=${encodeURIComponent(earlyDataHeader)}`);
-			}
-			if (packetEncoding) 附加参数.push(`packetEncoding=${encodeURIComponent(packetEncoding)}`);
-			const 附加查询 = 附加参数.length ? '&' + 附加参数.join('&') : '';
 
 			const responseBody = uniqueAddresses.map(address => {
 				let port = "-1";
@@ -1409,13 +1379,13 @@ export default {
 				}
 
 				if (协议类型 == 'VMess') {
-					const vmessLink = `vmess://${utf8ToBase64(`{"v":"2","ps":"${addressid + 节点备注}","add":"${address}","port":"${port}","id":"${uuid}","aid":"${额外ID}","scy":"${加密方式}","net":"ws","type":"${type}","host":"${伪装域名}","path":"${最终路径}","tls":"tls","sni":"${sni}","alpn":"${encodeURIComponent(alpn)}","fp":"${fp === 'random' ? '' : fp}","allowInsecure":"${scv == 'true' ? '1' : '0'}","fragment":"1,40-60,30-50,tlshello"}`)}`;
+					const vmessLink = `vmess://${utf8ToBase64(`{"v":"2","ps":"${addressid + 节点备注}","add":"${address}","port":"${port}","id":"${uuid}","aid":"${额外ID}","scy":"${加密方式}","net":"ws","type":"${type}","host":"${伪装域名}","path":"${最终路径}","tls":"tls","sni":"${sni}","alpn":"${encodeURIComponent(alpn)}","fp":"","allowInsecure":"${scv == 'true' ? '1' : '0'}","fragment":"1,40-60,30-50,tlshello"}`)}`;
 					return vmessLink;
 				} else if (协议类型 == atob('VHJvamFu')) {
-					const 特洛伊Link = `${atob(atob('ZEhKdmFtRnVPaTh2')) + uuid}@${address}:${port}?security=tls&sni=${sni}&alpn=${encodeURIComponent(alpn)}&fp=${encodeURIComponent(fp)}&type=${type}&host=${伪装域名}&path=${encodeURIComponent(最终路径) + (scv == 'true' ? '&allowInsecure=1' : '')}&fragment=${encodeURIComponent('1,40-60,30-50,tlshello')}${附加查询}#${encodeURIComponent(addressid + 节点备注)}`;
+					const 特洛伊Link = `${atob(atob('ZEhKdmFtRnVPaTh2')) + uuid}@${address}:${port}?security=tls&sni=${sni}&alpn=${encodeURIComponent(alpn)}&fp=random&type=${type}&host=${伪装域名}&path=${encodeURIComponent(最终路径) + (scv == 'true' ? '&allowInsecure=1' : '')}&fragment=${encodeURIComponent('1,40-60,30-50,tlshello')}#${encodeURIComponent(addressid + 节点备注)}`;
 					return 特洛伊Link;
 				} else {
-					const 为烈士Link = `${atob(atob('ZG14bGMzTTZMeTg9')) + uuid}@${address}:${port}?security=tls&sni=${sni}&alpn=${encodeURIComponent(alpn)}&fp=${encodeURIComponent(fp)}&type=${type}&host=${伪装域名}&path=${encodeURIComponent(最终路径) + xhttp + (scv == 'true' ? '&allowInsecure=1' : '')}&fragment=${encodeURIComponent('1,40-60,30-50,tlshello')}&encryption=none${附加查询}#${encodeURIComponent(addressid + 节点备注)}`;
+					const 为烈士Link = `${atob(atob('ZG14bGMzTTZMeTg9')) + uuid}@${address}:${port}?security=tls&sni=${sni}&alpn=${encodeURIComponent(alpn)}&fp=random&type=${type}&host=${伪装域名}&path=${encodeURIComponent(最终路径) + xhttp + (scv == 'true' ? '&allowInsecure=1' : '')}&fragment=${encodeURIComponent('1,40-60,30-50,tlshello')}&encryption=none#${encodeURIComponent(addressid + 节点备注)}`;
 					return 为烈士Link;
 				}
 
